@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MF Analytics Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --border-bright: #2e2e45;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --accent: #7c6af7;
+    --accent-dim: rgba(124,106,247,0.12);
+    --accent-glow: rgba(124,106,247,0.25);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.1);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --radius: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 0 24px;
+    margin-bottom: 32px;
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display);
+    font-size: 16px; font-weight: 800;
+    color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+  .logo-text { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--green-dim);
+    border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px; color: var(--green);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .status-pill:hover { background: rgba(52,211,153,0.18); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Section headings ── */
+  .section-label {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-bright); }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-title { font-family: var(--display); font-size: 14px; font-weight: 600; }
+  .card-body { padding: 18px; }
+
+  /* ── Grid layouts ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media(max-width:768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── Endpoint panels ── */
+  .endpoint-panel { margin-bottom: 16px; }
+  .endpoint-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .endpoint-bar:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .endpoint-bar.open { border-color: var(--accent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--accent-dim); }
+  .method {
+    font-family: var(--display); font-size: 10px; font-weight: 700;
+    padding: 3px 7px; border-radius: 4px;
+    min-width: 42px; text-align: center;
+  }
+  .method.get { background: rgba(52,211,153,0.15); color: var(--green); }
+  .method.post { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .endpoint-path { font-family: var(--mono); font-size: 13px; color: var(--text); flex: 1; }
+  .endpoint-desc { font-size: 11px; color: var(--muted); }
+  .chevron { color: var(--muted); transition: transform 0.2s; font-size: 10px; }
+  .endpoint-bar.open .chevron { transform: rotate(180deg); }
+
+  .endpoint-body {
+    display: none;
+    background: rgba(10,10,15,0.6);
+    border: 1px solid var(--accent);
+    border-top: none;
+    border-bottom-left-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+    padding: 16px;
+  }
+  .endpoint-body.open { display: block; }
+
+  /* ── Form controls ── */
+  .params { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: flex-end; }
+  .param-group { display: flex; flex-direction: column; gap: 4px; }
+  .param-group label { font-size: 10px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .param-group input, .param-group select {
+    background: var(--bg);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    min-width: 140px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .param-group input:focus, .param-group select:focus { border-color: var(--accent); }
+  select option { background: #1a1a2a; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-family: var(--display); font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #8f7ff8; transform: translateY(-1px); box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn:active { transform: translateY(0); }
+  .btn.danger { background: var(--red); }
+  .btn.danger:hover { background: #f87171cc; }
+  .btn.secondary { background: transparent; border: 1px solid var(--border-bright); color: var(--muted); }
+  .btn.secondary:hover { border-color: var(--accent); color: var(--accent); box-shadow: none; }
+
+  /* ── Response viewer ── */
+  .response-area { display: none; margin-top: 14px; }
+  .response-area.visible { display: block; }
+  .response-meta {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .status-badge {
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 4px;
+  }
+  .status-badge.ok { background: var(--green-dim); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .status-badge.err { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  .response-time { font-size: 11px; color: var(--muted); }
+  .copy-btn { margin-left: auto; }
+
+  .response-pre {
+    background: #070710;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    overflow-x: auto;
+    max-height: 420px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre;
+  }
+  /* JSON syntax highlight */
+  .j-key   { color: #a78bfa; }
+  .j-str   { color: #6ee7b7; }
+  .j-num   { color: #fcd34d; }
+  .j-bool  { color: #f87171; }
+  .j-null  { color: var(--muted); }
+  .j-punct { color: var(--muted); }
+
+  /* ── Stats bar at top ── */
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
+  @media(max-width:600px) { .stats-bar { grid-template-columns: 1fr 1fr; } }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 1; }
+  .stat-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--amber); }
+
+  /* ── Fund cards ── */
+  .fund-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .fund-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .fund-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .fund-name { font-family: var(--display); font-size: 13px; font-weight: 600; margin-bottom: 4px; line-height: 1.3; }
+  .fund-amc { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .fund-nav { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--green); }
+  .fund-nav-label { font-size: 10px; color: var(--muted); }
+  .tag {
+    display: inline-block;
+    font-size: 10px; padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(124,106,247,0.2);
+    margin-top: 8px;
+  }
+  .tag.small { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.2); }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(124,106,247,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Tabs ── */
+  .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab {
+    font-family: var(--display); font-size: 12px; font-weight: 600;
+    padding: 10px 16px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Rank table ── */
+  .rank-table { width: 100%; border-collapse: collapse; }
+  .rank-table th {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); font-weight: 500; text-align: left;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+  }
+  .rank-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  .rank-table tr:last-child td { border-bottom: none; }
+  .rank-table tr:hover td { background: var(--accent-dim); }
+  .rank-num {
+    font-family: var(--display); font-weight: 800; font-size: 18px;
+    color: var(--muted); width: 32px;
+  }
+  .rank-num.gold { color: var(--amber); }
+  .rank-num.silver { color: #94a3b8; }
+  .rank-num.bronze { color: #b45309; }
+
+  .metric-pill {
+    display: inline-block; font-family: var(--display);
+    font-size: 12px; font-weight: 700;
+    padding: 3px 8px; border-radius: 5px;
+  }
+  .metric-pill.pos { background: var(--green-dim); color: var(--green); }
+  .metric-pill.neg { background: var(--red-dim); color: var(--red); }
+
+  /* ── Analytics display ── */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  @media(max-width:600px) { .analytics-grid { grid-template-columns: 1fr; } }
+  .metric-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .metric-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
+  .metric-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+  .metric-row .label { color: var(--muted); }
+  .metric-row .val { font-weight: 500; font-family: var(--display); }
+  .metric-row .val.pos { color: var(--green); }
+  .metric-row .val.neg { color: var(--red); }
+
+  /* ── Progress bar (for analytics) ── */
+  .bar-track { height: 4px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+  .bar-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.6s ease; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 1000;
+    background: var(--surface); border: 1px solid var(--border-bright);
+    border-radius: 8px; padding: 12px 16px;
+    font-size: 12px; color: var(--text);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── Section spacing ── */
+  .section { margin-bottom: 36px; }
+  .section-title {
+    font-family: var(--display); font-size: 20px; font-weight: 800;
+    margin-bottom: 6px; letter-spacing: -0.5px;
+  }
+  .section-hint { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--muted); font-size: 12px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-mark">MF</div>
+        <div>
+          <div class="logo-text">MF Analytics Platform</div>
+          <div class="logo-sub">Live NAV data · mfapi.in · 10 funds tracked</div>
+        </div>
+      </div>
+      <div class="status-pill" onclick="loadStatus()">
+        <div class="status-dot"></div>
+        <span id="status-text">Checking status…</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Funds Tracked</div>
+      <div class="stat-value accent" id="stat-funds">—</div>
+      <div class="stat-sub">5 AMCs × 2 categories</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">API Calls Today</div>
+      <div class="stat-value green" id="stat-calls">—</div>
+      <div class="stat-sub">limit: 300/hour</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Sync</div>
+      <div class="stat-value amber" style="font-size:14px;padding-top:6px" id="stat-sync">—</div>
+      <div class="stat-sub" id="stat-sync-status">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Next Sync</div>
+      <div class="stat-value" style="font-size:12px;padding-top:8px;color:var(--muted)" id="stat-next">—</div>
+      <div class="stat-sub">6 PM IST weekdays</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('funds')">All Funds</div>
+    <div class="tab" onclick="switchTab('rank')">Rankings</div>
+    <div class="tab" onclick="switchTab('analytics')">Analytics</div>
+    <div class="tab" onclick="switchTab('api')">API Explorer</div>
+  </div>
+
+  <!-- ═══════════ TAB: ALL FUNDS ═══════════ -->
+  <div class="tab-panel active" id="tab-funds">
+    <div class="section">
+      <div class="section-title">All Tracked Funds</div>
+      <div class="section-hint">Click any fund to view detailed analytics</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+        <select id="filter-category" onchange="loadFunds()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:6px;outline:none;">
+          <option value="">All Categories</option>
+          <option value="Mid Cap">Mid Cap</option>
+          <option value="Small Cap">Small Cap</option>
+        </select>
+        <select id="filter-amc" onchange="loadFunds()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:6px;outline:none;">
+          <option value="">All AMCs</option>
+          <option value="ICICI Prudential">ICICI Prudential</option>
+          <option value="HDFC">HDFC</option>
+          <option value="Axis">Axis</option>
+          <option value="SBI">SBI</option>
+          <option value="Kotak Mahindra">Kotak Mahindra</option>
+        </select>
+        <button class="btn secondary" onclick="loadFunds()">↻ Refresh</button>
+      </div>
+      <div id="fund-grid" class="fund-grid">
+        <div class="empty"><div class="empty-icon">⏳</div>Loading funds…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB: RANKINGS ═══════════ -->
+  <div class="tab-panel" id="tab-rank">
+    <div class="section">
+      <div class="section-title">Fund Rankings</div>
+      <div class="section-hint">Compare funds by performance within a category</div>
+      <div class="params" style="margin-bottom:16px;">
+        <div class="param-group">
+          <label>Category</label>
+          <select id="rank-category">
+            <option value="Mid Cap">Mid Cap</option>
+            <option value="Small Cap">Small Cap</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <label>Window</label>
+          <select id="rank-window">
+          
+            <option value="3Y" selected>3 Years</option>
+            <option value="5Y">5 Years</option>
+            <option value="10Y">10 Years</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <label>Sort By</label>
+          <select id="rank-sortby">
+            <option value="median_return">Median Return</option>
+            <option value="max_drawdown">Max Drawdown</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <label>Limit</label>
+          <select id="rank-limit">
+            <option value="5" selected>Top 5</option>
+            <option value="10">Top 10</option>
+          </select>
+        </div>
+        <button class="btn" onclick="loadRankings()">Get Rankings</button>
+      </div>
+      <div id="rank-result">
+        <div class="empty"><div class="empty-icon">🏆</div>Select options and click Get Rankings</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB: ANALYTICS ═══════════ -->
+  <div class="tab-panel" id="tab-analytics">
+    <div class="section">
+      <div class="section-title">Fund Analytics</div>
+      <div class="section-hint">Deep-dive into rolling returns, drawdown, and CAGR for any fund</div>
+      <div class="params" style="margin-bottom:16px;">
+        <div class="param-group">
+          <label>Fund Code</label>
+          <input type="text" id="ana-code" placeholder="e.g. 120503" style="min-width:160px">
+        </div>
+        <div class="param-group">
+          <label>Window</label>
+          <select id="ana-window">
+            <option value="3Y" selected>3 Years</option>
+            <option value="5Y">5 Years</option>
+            <option value="10Y">10 Years</option>
+          </select>
+        </div>
+        <button class="btn" onclick="loadAnalytics()">Analyse</button>
+      </div>
+      <div class="section-hint" style="margin-bottom:12px;">💡 Tip: Click any fund card in "All Funds" to auto-fill the code here</div>
+      <div id="analytics-result">
+        <div class="empty"><div class="empty-icon">📊</div>Enter a fund code to view analytics</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB: API EXPLORER ═══════════ -->
+  <div class="tab-panel" id="tab-api">
+    <div class="section">
+      <div class="section-title">API Explorer</div>
+      <div class="section-hint">Live requests to every endpoint — see raw JSON responses</div>
+
+      <!-- GET /funds -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-funds')">
+          <span class="method get">GET</span>
+          <span class="endpoint-path">/funds</span>
+          <span class="endpoint-desc">List all tracked funds</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-funds">
+          <div class="params">
+            <div class="param-group"><label>?category</label><input type="text" id="p-funds-cat" placeholder="Mid Cap"></div>
+            <div class="param-group"><label>?amc</label><input type="text" id="p-funds-amc" placeholder="HDFC"></div>
+            <button class="btn" onclick="callAPI('ep-funds', buildFundsURL)">Send</button>
+          </div>
+          <div class="response-area" id="res-ep-funds"></div>
+        </div>
+      </div>
+
+      <!-- GET /funds/rank -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-rank')">
+          <span class="method get">GET</span>
+          <span class="endpoint-path">/funds/rank</span>
+          <span class="endpoint-desc">Rank funds by performance</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-rank">
+          <div class="params">
+            <div class="param-group"><label>?category *</label>
+              <select id="p-rank-cat"><option value="Mid Cap">Mid Cap</option><option value="Small Cap">Small Cap</option></select>
+            </div>
+            <div class="param-group"><label>?window *</label>
+              <select id="p-rank-win"><option selected>3Y</option><option>5Y</option><option>10Y</option></select>
+            </div>
+            <div class="param-group"><label>?sort_by</label>
+              <select id="p-rank-sort"><option value="median_return">median_return</option><option value="max_drawdown">max_drawdown</option></select>
+            </div>
+            <div class="param-group"><label>?limit</label>
+              <input type="text" id="p-rank-limit" value="5" style="min-width:60px">
+            </div>
+            <button class="btn" onclick="callAPI('ep-rank', buildRankURL)">Send</button>
+          </div>
+          <div class="response-area" id="res-ep-rank"></div>
+        </div>
+      </div>
+
+      <!-- GET /funds/:code -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-fund-detail')">
+          <span class="method get">GET</span>
+          <span class="endpoint-path">/funds/:code</span>
+          <span class="endpoint-desc">Fund details + latest NAV</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-fund-detail">
+          <div class="params">
+            <div class="param-group"><label>:code *</label><input type="text" id="p-detail-code" placeholder="120503"></div>
+            <button class="btn" onclick="callAPI('ep-fund-detail', buildDetailURL)">Send</button>
+          </div>
+          <div class="response-area" id="res-ep-fund-detail"></div>
+        </div>
+      </div>
+
+      <!-- GET /funds/:code/analytics -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-analytics')">
+          <span class="method get">GET</span>
+          <span class="endpoint-path">/funds/:code/analytics</span>
+          <span class="endpoint-desc">Rolling returns, drawdown, CAGR</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-analytics">
+          <div class="params">
+            <div class="param-group"><label>:code *</label><input type="text" id="p-ana-code" placeholder="120503"></div>
+            <div class="param-group"><label>?window *</label>
+              <select id="p-ana-win"><option selected>3Y</option><option>5Y</option><option>10Y</option></select>
+            </div>
+            <button class="btn" onclick="callAPI('ep-analytics', buildAnalyticsURL)">Send</button>
+          </div>
+          <div class="response-area" id="res-ep-analytics"></div>
+        </div>
+      </div>
+
+      <!-- POST /sync/trigger -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-sync-trigger')">
+          <span class="method post">POST</span>
+          <span class="endpoint-path">/sync/trigger</span>
+          <span class="endpoint-desc">Manually trigger data sync</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-sync-trigger">
+          <div class="params">
+            <button class="btn danger" onclick="callAPI('ep-sync-trigger', ()=>'/sync/trigger', 'POST')">Trigger Sync</button>
+          </div>
+          <div class="response-area" id="res-ep-sync-trigger"></div>
+        </div>
+      </div>
+
+      <!-- GET /sync/status -->
+      <div class="endpoint-panel">
+        <div class="endpoint-bar" onclick="toggleEndpoint('ep-sync-status')">
+          <span class="method get">GET</span>
+          <span class="endpoint-path">/sync/status</span>
+          <span class="endpoint-desc">Pipeline status + API call count</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body" id="ep-sync-status">
+          <div class="params">
+            <button class="btn" onclick="callAPI('ep-sync-status', ()=>'/sync/status')">Send</button>
+          </div>
+          <div class="response-area" id="res-ep-sync-status"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Utilities ────────────────────────────────────────────────────────────────
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function fmtDate(iso) {
+  if (!iso || iso === '0001-01-01T00:00:00Z') return '—';
+  try { return new Date(iso).toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'short'}); }
+  catch { return iso; }
+}
+
+function fmtNum(n, decimals=2) {
+  if (n == null || n === undefined) return '—';
+  return Number(n).toFixed(decimals);
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['funds','rank','analytics','api'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'funds') loadFunds();
+}
+
+// ── Status ───────────────────────────────────────────────────────────────────
+
+async function loadStatus() {
+  document.getElementById('status-text').textContent = 'Refreshing…';
+  try {
+    const r = await fetch('/sync/status');
+    const d = await r.json();
+    const ok = d.status === 'completed' || d.status === '';
+    document.getElementById('status-text').textContent = ok ? 'System healthy' : 'Sync: '+d.status;
+    document.getElementById('stat-calls').textContent = d.api_calls_used_today ?? '—';
+    document.getElementById('stat-sync').textContent = d.last_sync ? fmtDate(d.last_sync) : 'Never';
+    document.getElementById('stat-sync-status').textContent = d.status || '—';
+    document.getElementById('stat-next').textContent = d.next_scheduled_sync ? fmtDate(d.next_scheduled_sync) : '—';
+  } catch(e) {
+    document.getElementById('status-text').textContent = 'Server offline';
+  }
+}
+
+// ── All Funds ─────────────────────────────────────────────────────────────────
+
+async function loadFunds() {
+  const cat = document.getElementById('filter-category').value;
+  const amc = document.getElementById('filter-amc').value;
+  const params = new URLSearchParams();
+  if (cat) params.set('category', cat);
+  if (amc) params.set('amc', amc);
+  const url = '/funds' + (params.toString() ? '?'+params : '');
+
+  const grid = document.getElementById('fund-grid');
+  grid.innerHTML = '<div class="empty"><div class="spinner"></div><br>Loading…</div>';
+
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    document.getElementById('stat-funds').textContent = d.total ?? (d.funds||[]).length;
+
+    if (!d.funds || d.funds.length === 0) {
+      grid.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>No funds found. Backfill may still be running.</div>';
+      return;
+    }
+
+    grid.innerHTML = d.funds.map(f => {
+      const isMid = (f.category||'').toLowerCase().includes('mid');
+      return `
+      <div class="fund-card" onclick="openFundAnalytics('${f.scheme_code}')">
+        <div class="fund-name">${f.scheme_name || '—'}</div>
+        <div class="fund-amc">${f.amc || ''}</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end">
+          <div>
+            <div class="fund-nav-label">Latest NAV</div>
+            <div class="fund-nav">₹${f.latest_nav ? Number(f.latest_nav).toFixed(2) : '—'}</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px">${f.nav_date || ''}</div>
+          </div>
+          <div>
+            <span class="tag ${isMid?'':'small'}">${isMid?'Mid Cap':'Small Cap'}</span>
+            <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:right">${f.scheme_code}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">❌</div>Failed to load. Is the server running?</div>';
+  }
+}
+
+function openFundAnalytics(code) {
+  document.getElementById('ana-code').value = code;
+  document.getElementById('p-ana-code').value = code;
+  switchTab('analytics');
+  loadAnalytics();
+}
+
+// ── Rankings ─────────────────────────────────────────────────────────────────
+
+async function loadRankings() {
+  const cat  = document.getElementById('rank-category').value;
+  const win  = document.getElementById('rank-window').value;
+  const sort = document.getElementById('rank-sortby').value;
+  const lim  = document.getElementById('rank-limit').value;
+
+  const container = document.getElementById('rank-result');
+  container.innerHTML = '<div class="empty"><div class="spinner"></div><br>Fetching rankings…</div>';
+
+  try {
+    const url = `/funds/rank?category=${encodeURIComponent(cat)}&window=${win}&sort_by=${sort}&limit=${lim}`;
+    const r = await fetch(url);
+    const d = await r.json();
+
+    if (!d.funds || d.funds.length === 0) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>No data yet — backfill may still be running.</div>';
+      return;
+    }
+
+    const label = sort === 'median_return' ? 'Median Return' : 'Max Drawdown';
+    container.innerHTML = `
+      <div style="font-size:11px;color:var(--muted);margin-bottom:12px">
+        ${d.total_funds} fund(s) in category · showing top ${d.showing} · sorted by ${label} · ${win} window
+      </div>
+      <table class="rank-table">
+        <thead><tr>
+          <th>#</th><th>Fund</th><th>AMC</th>
+          <th>Median Return</th><th>Max Drawdown</th><th>Current NAV</th><th>Updated</th>
+        </tr></thead>
+        <tbody>
+        ${d.funds.map(f => {
+          const rankClass = f.rank===1?'gold':f.rank===2?'silver':f.rank===3?'bronze':'';
+          const retPos = (f.median_return||0) >= 0;
+          const ddPos  = (f.max_drawdown||0) >= -10;
+          return `<tr onclick="openFundAnalytics('${f.fund_code}')" style="cursor:pointer">
+            <td><span class="rank-num ${rankClass}">${f.rank}</span></td>
+            <td style="max-width:220px;font-size:11px">${f.fund_name}</td>
+            <td style="font-size:11px;color:var(--muted)">${f.amc}</td>
+            <td><span class="metric-pill ${retPos?'pos':'neg'}">${fmtNum(f.median_return)}%</span></td>
+            <td><span class="metric-pill ${ddPos?'pos':'neg'}">${fmtNum(f.max_drawdown)}%</span></td>
+            <td style="font-family:var(--display);font-size:13px;font-weight:700">₹${fmtNum(f.current_nav)}</td>
+            <td style="font-size:11px;color:var(--muted)">${f.last_updated||'—'}</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">❌</div>Request failed.</div>';
+  }
+}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+
+async function loadAnalytics() {
+  const code = document.getElementById('ana-code').value.trim();
+  const win  = document.getElementById('ana-window').value;
+
+  if (!code) { toast('Enter a fund code first'); return; }
+
+  const container = document.getElementById('analytics-result');
+  container.innerHTML = '<div class="empty"><div class="spinner"></div><br>Computing analytics…</div>';
+
+  try {
+    const r = await fetch(`/funds/${code}/analytics?window=${win}`);
+    const d = await r.json();
+
+    if (d.error) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div>${d.error}</div>`;
+      return;
+    }
+
+    const rr = d.rolling_returns || {};
+    const ca = d.cagr || {};
+    const da = d.data_availability || {};
+
+    container.innerHTML = `
+      <div style="margin-bottom:16px;">
+        <div style="font-family:var(--display);font-size:18px;font-weight:700">${d.fund_name||'—'}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${d.amc||''} · ${d.category||''} · ${d.window||''} window</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">
+          Data: ${da.start_date||'—'} → ${da.end_date||'—'} · ${da.nav_data_points||'—'} trading days · ${d.rolling_periods_analyzed||'—'} rolling periods analysed
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="metric-card">
+          <div class="metric-title">Rolling Returns (${win})</div>
+          <div class="metric-row"><span class="label">Min</span><span class="val neg">${fmtNum(rr.min)}%</span></div>
+          <div class="metric-row"><span class="label">P25</span><span class="val">${fmtNum(rr.p25)}%</span></div>
+          <div class="metric-row"><span class="label">Median</span><span class="val pos">${fmtNum(rr.median)}%</span></div>
+          <div class="metric-row"><span class="label">P75</span><span class="val">${fmtNum(rr.p75)}%</span></div>
+          <div class="metric-row"><span class="label">Max</span><span class="val pos">${fmtNum(rr.max)}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, ((rr.median||0)+20)/80*100))}%"></div></div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">CAGR Distribution (${win})</div>
+          <div class="metric-row"><span class="label">Min</span><span class="val neg">${fmtNum(ca.min)}%</span></div>
+          <div class="metric-row"><span class="label">Median</span><span class="val pos">${fmtNum(ca.median)}%</span></div>
+          <div class="metric-row"><span class="label">Max</span><span class="val pos">${fmtNum(ca.max)}%</span></div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Max Drawdown</div>
+          <div style="font-family:var(--display);font-size:36px;font-weight:800;color:var(--red)">${fmtNum(d.max_drawdown)}%</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px">Worst peak-to-trough decline in full history</div>
+          <div class="bar-track" style="margin-top:10px">
+            <div class="bar-fill" style="width:${Math.min(100, Math.abs(d.max_drawdown||0)/60*100)}%;background:var(--red)"></div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Data Quality</div>
+          <div class="metric-row"><span class="label">Start date</span><span class="val">${da.start_date||'—'}</span></div>
+          <div class="metric-row"><span class="label">End date</span><span class="val">${da.end_date||'—'}</span></div>
+          <div class="metric-row"><span class="label">Total days</span><span class="val">${da.total_days||'—'}</span></div>
+          <div class="metric-row"><span class="label">NAV points</span><span class="val">${da.nav_data_points||'—'}</span></div>
+          <div class="metric-row"><span class="label">Computed</span><span class="val" style="font-size:10px">${fmtDate(d.computed_at)}</span></div>
+        </div>
+      </div>`;
+  } catch(e) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">❌</div>Request failed: ${e.message}</div>`;
+  }
+}
+
+// ── API Explorer ─────────────────────────────────────────────────────────────
+
+function toggleEndpoint(id) {
+  const bar  = document.querySelector(`[onclick="toggleEndpoint('${id}')"]`);
+  const body = document.getElementById(id);
+  bar.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function buildFundsURL() {
+  const cat = document.getElementById('p-funds-cat').value.trim();
+  const amc = document.getElementById('p-funds-amc').value.trim();
+  const p = new URLSearchParams();
+  if (cat) p.set('category', cat);
+  if (amc) p.set('amc', amc);
+  return '/funds' + (p.toString() ? '?'+p : '');
+}
+function buildRankURL() {
+  const cat  = document.getElementById('p-rank-cat').value;
+  const win  = document.getElementById('p-rank-win').value;
+  const sort = document.getElementById('p-rank-sort').value;
+  const lim  = document.getElementById('p-rank-limit').value;
+  return `/funds/rank?category=${encodeURIComponent(cat)}&window=${win}&sort_by=${sort}&limit=${lim}`;
+}
+function buildDetailURL() {
+  return '/funds/' + document.getElementById('p-detail-code').value.trim();
+}
+function buildAnalyticsURL() {
+  const code = document.getElementById('p-ana-code').value.trim();
+  const win  = document.getElementById('p-ana-win').value;
+  return `/funds/${code}/analytics?window=${win}`;
+}
+
+async function callAPI(epId, urlFn, method='GET') {
+  const url = urlFn();
+  const resArea = document.getElementById('res-'+epId);
+  resArea.className = 'response-area visible';
+  resArea.innerHTML = '<div style="color:var(--muted);padding:8px 0"><span class="spinner"></span> Sending request…</div>';
+
+  const t0 = performance.now();
+  try {
+    const opts = method === 'POST' ? {method:'POST', headers:{'Content-Type':'application/json'}} : {};
+    const r = await fetch(url, opts);
+    const elapsed = Math.round(performance.now() - t0);
+    const json = await r.json();
+    const pretty = syntaxHighlight(JSON.stringify(json, null, 2));
+    const ok = r.ok;
+
+    resArea.innerHTML = `
+      <div class="response-meta">
+        <span class="status-badge ${ok?'ok':'err'}">${r.status} ${r.statusText}</span>
+        <span class="response-time">${elapsed}ms</span>
+        <span style="font-size:10px;color:var(--muted);flex:1">${method} ${url}</span>
+        <button class="btn secondary copy-btn" style="font-size:10px;padding:4px 10px" onclick="copyJSON(this)">Copy</button>
+      </div>
+      <div class="response-pre">${pretty}</div>`;
+  } catch(e) {
+    resArea.innerHTML = `<div class="response-meta"><span class="status-badge err">Error</span></div>
+      <div class="response-pre" style="color:var(--red)">${e.message}\n\nMake sure the server is running on :8080</div>`;
+  }
+}
+
+function syntaxHighlight(json) {
+  return json
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+      let cls = 'j-num';
+      if (/^"/.test(m)) cls = /:$/.test(m) ? 'j-key' : 'j-str';
+      else if (/true|false/.test(m)) cls = 'j-bool';
+      else if (/null/.test(m)) cls = 'j-null';
+      return `<span class="${cls}">${m}</span>`;
+    });
+}
+
+function copyJSON(btn) {
+  const pre = btn.closest('.response-area').querySelector('.response-pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => toast('Copied to clipboard'));
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+
+loadStatus();
+loadFunds();
+</script>
+</body>
+</html>
